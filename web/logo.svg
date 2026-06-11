@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#11202e"/>
+      <stop offset="1" stop-color="#090e15"/>
+    </linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#55ead0"/>
+      <stop offset="1" stop-color="#27b89f"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="url(#bg)"/>
+  <!-- stars -->
+  <circle cx="22" cy="26" r="2" fill="#dfe9f2" opacity=".75"/>
+  <circle cx="34" cy="14" r="1.5" fill="#dfe9f2" opacity=".5"/>
+  <circle cx="14" cy="46" r="1.5" fill="#dfe9f2" opacity=".4"/>
+  <circle cx="112" cy="14" r="1.5" fill="#dfe9f2" opacity=".45"/>
+  <!-- green signal -->
+  <rect x="104" y="38" width="4" height="18" rx="2" fill="#3c4b5e"/>
+  <circle cx="106" cy="33" r="10" fill="#3ddc6f" opacity=".22"/>
+  <circle cx="106" cy="33" r="4.6" fill="#3ddc6f"/>
+  <!-- sweeping rails -->
+  <path d="M4 102 Q64 88 124 102" stroke="#54657a" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <path d="M4 116 Q64 102 124 116" stroke="#3a495c" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <!-- pantograph -->
+  <path d="M52 22 L64 27 L76 22" stroke="#54657a" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <!-- train face -->
+  <rect x="37" y="26" width="54" height="64" rx="16" fill="url(#body)"/>
+  <rect x="44" y="34" width="40" height="21" rx="8" fill="#0c1622"/>
+  <rect x="44" y="61" width="40" height="5" rx="2.5" fill="#0c1622" opacity=".3"/>
+  <circle cx="50.5" cy="78" r="5" fill="#ffedb8"/>
+  <circle cx="77.5" cy="78" r="5" fill="#ffedb8"/>
+</svg>

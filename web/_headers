@@ -1,8 +1,7 @@
-# Netlify / Cloudflare Pages headers (other hosts ignore this file)
+# Netlify / Cloudflare static asset headers (other hosts ignore this file)
 /metro_sim.wasm
   Content-Type: application/wasm
   Cache-Control: public, max-age=3600
 
 /*
-  Cache-Control: public, max-age=3600
   X-Content-Type-Options: nosniff

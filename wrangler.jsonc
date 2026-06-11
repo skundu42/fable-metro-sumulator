@@ -1,0 +1,9 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "fable-metro-sumulator",
+  "compatibility_date": "2026-06-11",
+  "assets": {
+    "directory": "./web",
+    "not_found_handling": "none"
+  }
+}

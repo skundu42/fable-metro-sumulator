@@ -1,10 +1,6 @@
 # Rust build artifacts
 /target/
 
-# Generated WASM binary — rebuilt by ./build.sh
-# (remove this line if you deploy straight from the repo, e.g. GitHub Pages)
-/web/metro_sim.wasm
-
 # OS / editor noise
 .DS_Store
 Thumbs.db
@@ -12,6 +8,10 @@ Thumbs.db
 *.swo
 .idea/
 .vscode/
+
+# Node / Cloudflare deployment artifacts
+/node_modules/
+/.wrangler/
 
 # local Claude Code settings
 .claude/settings.local.json

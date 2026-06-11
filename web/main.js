@@ -86,13 +86,28 @@ class SoundKit {
 const stage = (s) => { if (TEST) document.title = 'STAGE:' + s; };
 
 async function loadWasm() {
-  try {
-    return await WebAssembly.instantiateStreaming(fetch('metro_sim.wasm'), {});
-  } catch {
-    // host served a wrong MIME type for .wasm — fall back to ArrayBuffer
-    const r = await fetch('metro_sim.wasm');
-    return WebAssembly.instantiate(await r.arrayBuffer(), {});
+  const url = new URL('./metro_sim.wasm', import.meta.url);
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(
+      `Could not load ${url.pathname}: HTTP ${response.status} ${response.statusText}. ` +
+      'Run ./build.sh before deploying and include web/metro_sim.wasm in the deployment.'
+    );
   }
+
+  // Buffering this small module also lets us detect hosts that return an empty
+  // response or an HTML fallback with a misleading 200 status.
+  const bytes = await response.arrayBuffer();
+  const magic = new Uint8Array(bytes, 0, Math.min(4, bytes.byteLength));
+  if (bytes.byteLength < 4 || magic[0] !== 0x00 || magic[1] !== 0x61 ||
+      magic[2] !== 0x73 || magic[3] !== 0x6d) {
+    throw new Error(
+      `${url.pathname} returned ${bytes.byteLength} bytes, but not a WebAssembly module. ` +
+      'Run ./build.sh before deploying and include web/metro_sim.wasm in the deployment.'
+    );
+  }
+
+  return WebAssembly.instantiate(bytes, {});
 }
 
 async function boot() {

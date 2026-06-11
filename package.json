@@ -1,0 +1,13 @@
+{
+  "name": "metro-simulator",
+  "private": true,
+  "scripts": {
+    "build": "./build.sh",
+    "dev": "wrangler dev",
+    "deploy": "npm run build && wrangler deploy",
+    "deploy:dry-run": "npm run build && wrangler deploy --dry-run"
+  },
+  "devDependencies": {
+    "wrangler": "4.99.0"
+  }
+}

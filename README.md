@@ -93,22 +93,32 @@ junctions currently point.
 
 ## Deploy
 
-The game is a fully static site — everything lives in `web/` (~180 KB total, ~65 KB
-gzipped; no JS dependencies, no bundler, no server code):
+The game is a fully static site — everything deployable lives in `web/` (no runtime JS
+dependencies, no bundler, no server code). The generated `web/metro_sim.wasm` is committed
+so repository-based static deployments include it. After changing Rust code, run
+`./build.sh` and commit the refreshed WASM file.
 
 ```sh
 ./build.sh    # refresh web/metro_sim.wasm from the Rust sources
-# then upload the web/ folder to any static host:
-#   Cloudflare Pages / Netlify : drag-and-drop the web/ folder (the included
-#                                _headers file sets wasm MIME + caching)
+
+# Cloudflare Workers static assets:
+npm install
+npm run deploy
+
+# Other static hosts:
+#   Cloudflare Pages / Netlify : drag-and-drop the web/ folder
 #   GitHub Pages               : publish web/ as the site root
 #   Vercel                     : `vercel deploy web/`
 #   any nginx/caddy            : serve web/ as the docroot
 ```
 
+For a Git-connected Cloudflare Worker, use the repository root, leave the dashboard build
+command empty, and keep the default deploy command (`npx wrangler deploy`). The Worker name
+must match the `name` in `wrangler.jsonc`.
+
 Requirements on the host: HTTPS (WebGPU needs a secure context; localhost is exempt) and
-nothing else — the loader falls back to ArrayBuffer instantiation if `.wasm` is served
-with a wrong MIME type, and all asset paths are relative so it works from a subpath.
+nothing else. The loader validates the downloaded WASM before starting, and all asset paths
+are relative so it works from a subpath.
 
 ## Tests
 

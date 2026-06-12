@@ -47,18 +47,21 @@ exits. A compact key guide sits at the bottom of the screen — hide it with ✕
 - **Mind the limit**: the red roundel is the line speed; overspeed drains your score.
 
 URL knobs: `?seed=123` (world variation), `?day=0.95` (jump to night), `?auto=1` (start on
-autopilot), `?scale=0.8` (pin the render resolution), `?test=1` (autostart).
+autopilot), `?scale=0.8` (pin the render resolution), `?scaleMax=2` (raise/lower the adaptive
+resolution ceiling, up to your display DPR), `?shadow=4096` (override shadow-map quality),
+`?test=1` (autostart).
 
-Rendering: a 2048² sun shadow map (texel-snapped ortho box tracking the train, 4-tap PCF,
+Rendering: a 3072² sun shadow map (texel-snapped ortho box tracking the train, 4-tap PCF,
 clouds included so their shadows drift over the city), animated water with fresnel +
 sun glitter in its own shader pass, ACES filmic tonemapping, height fog with sun
 in-scattering, and a procedural sky with sun disc and night stars — all in two render
 passes plus sky, 4×MSAA.
 
 Performance: the renderer adapts its resolution at runtime to hold ~60 fps — it starts
-at 1.5× CSS pixels max and steps down 18% whenever frame times slip under ~53 fps (and
-recovers cautiously; see the "fps · render" readout under the score). DOM/minimap updates
-are throttled off the render loop and the HUD avoids backdrop blurs entirely.
+at up to 2× CSS pixels by default (or your display DPR, if lower) and steps down 18% whenever
+frame times slip under ~53 fps (and recovers cautiously; see the "fps · render" readout under
+the score). The minimap now uses a high-DPI backing store too, while DOM/minimap updates stay
+throttled off the render loop and the HUD avoids backdrop blurs entirely.
 
 ## Architecture
 

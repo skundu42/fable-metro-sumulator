@@ -18,6 +18,7 @@ const H = {
 const qs = new URLSearchParams(location.search);
 const TEST = qs.has('test');
 const $ = (id) => document.getElementById(id);
+const clamp = (x, lo, hi) => Math.max(lo, Math.min(x, hi));
 
 function fatal(msg) {
   const el = $('fatal');
@@ -120,8 +121,15 @@ async function boot() {
   if (qs.has('day')) wasm.set_day(Number(qs.get('day')));
 
   const canvas = $('gl');
+  const dpr = window.devicePixelRatio || 1;
+  const scaleMaxQ = Number(qs.get('scaleMax'));
+  const shadowSizeQ = Number(qs.get('shadow'));
+  const fixedScale = Number(qs.get('scale'));
+  const hasFixedScale = Number.isFinite(fixedScale);
+  const scaleMax = clamp(Number.isFinite(scaleMaxQ) ? scaleMaxQ : Math.min(dpr, 2.0), 0.5, dpr);
+  const shadowSize = Math.round(clamp(Number.isFinite(shadowSizeQ) ? shadowSizeQ : 3072, 1024, 4096) / 256) * 256;
   stage('gpu');
-  const gpu = await initGPU(canvas, wasm);
+  const gpu = await initGPU(canvas, wasm, { initialScale: scaleMax, shadowSize });
   stage('ready');
 
   const mem = () => wasm.memory.buffer;
@@ -186,6 +194,18 @@ async function boot() {
   // ---------------- minimap ----------------
   const map = $('map');
   const mctx = map.getContext('2d');
+  const MAP_W = map.width;
+  const MAP_H = map.height;
+  function resizeMapCanvas() {
+    const dpr = window.devicePixelRatio || 1;
+    map.style.width = MAP_W + 'px';
+    map.style.height = MAP_H + 'px';
+    map.width = Math.max(1, Math.round(MAP_W * dpr));
+    map.height = Math.max(1, Math.round(MAP_H * dpr));
+    mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resizeMapCanvas();
+  window.addEventListener('resize', resizeMapCanvas);
   let mnx = 1e9, mxx = -1e9, mnz = 1e9, mxz = -1e9;
   {
     let i = 1;
@@ -200,14 +220,17 @@ async function boot() {
     }
   }
   const PAD = 14;
-  const mscale = Math.min((map.width - PAD * 2) / (mxx - mnx), (map.height - PAD * 2) / (mxz - mnz));
-  const mox = (map.width - (mxx - mnx) * mscale) / 2;
-  const moz = (map.height - (mxz - mnz) * mscale) / 2;
+  const mscale = Math.min((MAP_W - PAD * 2) / (mxx - mnx), (MAP_H - PAD * 2) / (mxz - mnz));
+  const mox = (MAP_W - (mxx - mnx) * mscale) / 2;
+  const moz = (MAP_H - (mxz - mnz) * mscale) / 2;
   const MX = (x) => mox + (x - mnx) * mscale;
-  const MZ = (z) => map.height - (moz + (z - mnz) * mscale);
+  const MZ = (z) => MAP_H - (moz + (z - mnz) * mscale);
 
   function drawMap(h) {
+    const dpr = window.devicePixelRatio || 1;
+    mctx.setTransform(1, 0, 0, 1, 0, 0);
     mctx.clearRect(0, 0, map.width, map.height);
+    mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     mctx.lineWidth = 2;
     mctx.strokeStyle = 'rgba(140,160,175,0.85)';
     mctx.lineJoin = 'round';
@@ -385,14 +408,14 @@ async function boot() {
 
   // adaptive render resolution: hold ~60 fps by stepping the render scale
   // down quickly and back up cautiously (longer cooldown after a down-step)
-  const SCALE_MAX = Math.min(window.devicePixelRatio || 1, 1.5);
-  if (qs.has('scale')) gpu.setScale(Number(qs.get('scale')));
+  const SCALE_MAX = scaleMax;
+  if (hasFixedScale) gpu.setScale(fixedScale);
   let emaDt = 16.7; // ms
   let lastAdjust = 0;
   let upCooldown = 0;
 
   function adaptScale(now) {
-    if (qs.has('scale') || now - lastAdjust < 2000) return;
+    if (hasFixedScale || now - lastAdjust < 2000) return;
     const s = gpu.getScale();
     if (emaDt > 19 && s > 0.55) {
       // under ~53 fps: drop resolution 18%

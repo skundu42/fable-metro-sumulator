@@ -5,7 +5,19 @@
 //   1. sun shadow map (depth-only ortho pass over land + dynamic objects)
 //   2. main pass: land/objects (shadowed, ACES tonemapped), animated water, sky
 
-const SHADER = /* wgsl */ `
+const DEFAULT_SCALE_MAX = 2.0;
+const DEFAULT_SHADOW_SIZE = 3072;
+const MAX_SHADOW_SIZE = 4096;
+const SHADOW_SIZE_STEP = 256;
+const clamp = (x, lo, hi) => Math.max(lo, Math.min(x, hi));
+const snapShadowSize = (x) => {
+  if (!Number.isFinite(x)) return DEFAULT_SHADOW_SIZE;
+  return Math.round(clamp(x, 1024, MAX_SHADOW_SIZE) / SHADOW_SIZE_STEP) * SHADOW_SIZE_STEP;
+};
+
+const makeShader = (shadowSize) => {
+  const shadowTexel = (1 / shadowSize).toFixed(10);
+  return /* wgsl */ `
 struct U {
   viewProj : mat4x4f,
   camPos   : vec4f, // xyz, w = time
@@ -70,7 +82,7 @@ fn shadowFactor(wp : vec3f, n : vec3f) -> f32 {
   let uv = sp.xy * vec2f(0.5, -0.5) + vec2f(0.5, 0.5);
   let inMap = step(0.001, uv.x) * step(uv.x, 0.999) * step(0.001, uv.y) * step(uv.y, 0.999);
   let z = sp.z - 0.002;
-  let t = 1.0 / 2048.0;
+  let t = ${shadowTexel};
   var s = 0.0;
   s += textureSampleCompareLevel(shadowTex, shadowSamp, uv + vec2f(-t, -t) * 0.7, z);
   s += textureSampleCompareLevel(shadowTex, shadowSamp, uv + vec2f( t, -t) * 0.7, z);
@@ -210,15 +222,15 @@ fn fs_sky(v : SkyOut) -> @location(0) vec4f {
   return vec4f(aces(c), 1.0);
 }
 `;
+};
 
 const VTX_STRIDE = 40; // 10 floats
 const INST_STRIDE = 80; // 20 floats
 const INST_CAP = 512;
 const UNI_BYTES = 288; // 72 floats
-const SHADOW_SIZE = 2048;
 const SHADOW_KIND = 5;
 
-export async function initGPU(canvas, wasm) {
+export async function initGPU(canvas, wasm, opts = {}) {
   if (!navigator.gpu) {
     throw new Error('WebGPU is not available. Use Chrome 113+ (or enable chrome://flags/#enable-unsafe-webgpu).');
   }
@@ -235,6 +247,14 @@ export async function initGPU(canvas, wasm) {
   const context = canvas.getContext('webgpu');
   const format = navigator.gpu.getPreferredCanvasFormat();
   context.configure({ device, format, alphaMode: 'opaque' });
+
+  const dpr = window.devicePixelRatio || 1;
+  const defaultScale = clamp(
+    Number.isFinite(opts.initialScale) ? opts.initialScale : Math.min(dpr, DEFAULT_SCALE_MAX),
+    0.5,
+    dpr,
+  );
+  const shadowSize = snapShadowSize(opts.shadowSize ?? DEFAULT_SHADOW_SIZE);
 
   const mem = () => wasm.memory.buffer;
   const f32 = (p, n) => new Float32Array(mem(), p, n);
@@ -270,7 +290,7 @@ export async function initGPU(canvas, wasm) {
   });
 
   const shadowTex = device.createTexture({
-    size: [SHADOW_SIZE, SHADOW_SIZE],
+    size: [shadowSize, shadowSize],
     format: 'depth24plus',
     usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
   });
@@ -281,7 +301,7 @@ export async function initGPU(canvas, wasm) {
     minFilter: 'linear',
   });
 
-  const module = device.createShaderModule({ code: SHADER });
+  const module = device.createShaderModule({ code: makeShader(shadowSize) });
   const bgl = device.createBindGroupLayout({
     entries: [
       { binding: 0, visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, buffer: {} },
@@ -372,7 +392,7 @@ export async function initGPU(canvas, wasm) {
   let h = 0;
   // render-resolution multiplier (device pixels per CSS pixel); adapted at
   // runtime by main.js to hold the frame-rate floor
-  let renderScale = Math.min(window.devicePixelRatio || 1, 1.5);
+  let renderScale = defaultScale;
 
   function resize() {
     const nw = Math.max(1, Math.floor(canvas.clientWidth * renderScale));
@@ -488,7 +508,8 @@ export async function initGPU(canvas, wasm) {
   }
 
   function setScale(s) {
-    renderScale = Math.max(0.5, Math.min(s, window.devicePixelRatio || 1));
+    if (!Number.isFinite(s)) return;
+    renderScale = clamp(s, 0.5, window.devicePixelRatio || 1);
   }
 
   return { frame, setScale, getScale: () => renderScale };
